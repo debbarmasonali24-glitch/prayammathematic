@@ -1,0 +1,42 @@
+{
+  "name": "Prayam Mathematics Classes",
+  "short_name": "Prayam Maths",
+  "description": "Prayam Mathematics Classes, Ram Nagar 1, Agartala — Courses, Online Admissions, Student Portal & Academic Resources.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#071a35",
+  "theme_color": "#071a35",
+  "icons": [
+    {
+      "src": "Prayam Classes Archer Emblem.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "Prayam Classes Archer Emblem.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Courses",
+      "short_name": "Courses",
+      "url": "./courses.html"
+    },
+    {
+      "name": "Online Admission",
+      "short_name": "Admission",
+      "url": "./admission.html"
+    },
+    {
+      "name": "Student Portal",
+      "short_name": "Portal",
+      "url": "./student.html"
+    }
+  ]
+}

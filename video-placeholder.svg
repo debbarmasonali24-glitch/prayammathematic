@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Mathematics video thumbnail placeholder">
+  <defs>
+    <linearGradient id="vbg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#041126"/>
+      <stop offset="100%" stop-color="#112e54"/>
+    </linearGradient>
+    <pattern id="vgrid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(214,173,85,0.09)" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="640" height="360" fill="url(#vbg)"/>
+  <rect width="640" height="360" fill="url(#vgrid)"/>
+  <text x="72" y="105" fill="rgba(214,173,85,0.22)" font-family="Georgia, serif" font-size="44">a² + b² = c²</text>
+  <text x="380" y="295" fill="rgba(214,173,85,0.2)" font-family="Georgia, serif" font-size="38">lim x→∞</text>
+  <polygon points="320,90 410,245 230,245" fill="none" stroke="rgba(240,213,142,0.35)" stroke-width="2"/>
+</svg>

@@ -1,0 +1,199 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function hasUserDoc() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function isActiveUser() {
+      return hasUserDoc() && userDoc().data.status == 'active';
+    }
+
+    function userRole() {
+      return isActiveUser() ? userDoc().data.role : 'guest';
+    }
+
+    function isAdvancedAdmin() {
+      return userRole() == 'advanced_admin';
+    }
+
+    function isAdmin() {
+      return userRole() in ['admin', 'advanced_admin'];
+    }
+
+    function isTeacherOrAbove() {
+      return userRole() in ['teacher', 'admin', 'advanced_admin'];
+    }
+
+    function hasPermission(perm) {
+      return isAdmin() || (isTeacherOrAbove() && userDoc().data.permissions[perm] == true);
+    }
+
+    // Public website content collections
+    match /siteConfig/{docId} {
+      allow read: if true;
+      allow write: if isAdmin() && ((docId != 'advancedTheme' && docId != 'navigation') || isAdvancedAdmin());
+    }
+
+    match /courses/{courseId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /achievers/{achieverId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /achievements/{itemId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /videos/{videoId} {
+      allow read: if true;
+      allow write: if isTeacherOrAbove();
+    }
+
+    match /gallery/{itemId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /testimonials/{itemId} {
+      allow read: if true;
+      allow create: if isAdmin()
+        || (request.resource.data.status == 'Pending'
+            && request.resource.data.author is string
+            && request.resource.data.quote is string);
+      allow update, delete: if isAdmin();
+    }
+
+    match /announcements/{itemId} {
+      allow read: if resource.data.audience == 'public' || isActiveUser();
+      allow write: if isTeacherOrAbove();
+    }
+
+    // Online Admissions: public can submit with status 'Pending', cannot read other applicants' PII
+    match /admissions/{applicationId} {
+      allow create: if request.resource.data.status == 'Pending'
+        && request.resource.data.applicationId is string
+        && request.resource.data.studentName is string
+        && request.resource.data.contactNumber is string
+        && request.resource.data.course is string;
+      allow read, update: if isTeacherOrAbove();
+      allow delete: if isAdmin();
+    }
+
+    // Non-PII public status lookup document (stores only applicationId, status, course, updatedAt, publicRemark)
+    match /admissionStatusLookup/{applicationId} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.resource.data.status == 'Pending'
+        && request.resource.data.applicationId == applicationId;
+      allow update: if isTeacherOrAbove();
+      allow delete: if isAdmin();
+    }
+
+    // Notifications for teacher/admin on new admission or enquiry
+    match /notifications/{notifId} {
+      allow create: if request.resource.data.type in ['admission', 'enquiry'];
+      allow read, update, delete: if isTeacherOrAbove();
+    }
+
+    // General Contact Enquiries
+    match /enquiries/{enquiryId} {
+      allow create: if request.resource.data.name is string
+        && request.resource.data.phone is string;
+      allow read, update, delete: if isTeacherOrAbove();
+    }
+
+    // Users & Role Profiles
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isTeacherOrAbove());
+      // Bootstrap: allow first user creation only via Advanced Admin, or teacher creating a student account
+      allow create: if isAdvancedAdmin()
+        || (isAdmin() && request.resource.data.role in ['student', 'teacher'])
+        || (isTeacherOrAbove() && request.resource.data.role == 'student');
+      allow update: if isAdvancedAdmin()
+        || (isAdmin() && resource.data.role in ['student', 'teacher'] && request.resource.data.role in ['student', 'teacher'])
+        || (request.auth.uid == uid
+            && request.resource.data.role == resource.data.role
+            && request.resource.data.status == resource.data.status
+            && request.resource.data.permissions == resource.data.permissions);
+      allow delete: if isAdvancedAdmin();
+    }
+
+    // Student Profiles
+    match /students/{studentId} {
+      allow read: if isTeacherOrAbove() || (isActiveUser() && resource.data.uid == request.auth.uid);
+      allow create: if isTeacherOrAbove();
+      allow update: if isTeacherOrAbove()
+        || (isActiveUser()
+            && resource.data.uid == request.auth.uid
+            && request.resource.data.uid == resource.data.uid
+            && request.resource.data.studentId == resource.data.studentId
+            && request.resource.data.studentClass == resource.data.studentClass
+            && request.resource.data.status == resource.data.status);
+      allow delete: if isAdmin();
+    }
+
+    // Teacher Profiles
+    match /teachers/{teacherId} {
+      allow read: if isActiveUser();
+      allow write: if isAdmin();
+    }
+
+    // Class-wise Groups
+    match /groups/{groupId} {
+      allow read: if isActiveUser();
+      allow write: if isTeacherOrAbove();
+    }
+
+    // Study Materials (PDF notes & worksheets)
+    match /studyMaterials/{materialId} {
+      allow read: if isActiveUser();
+      allow write: if isTeacherOrAbove();
+    }
+
+    // Tests & Submissions
+    match /tests/{testId} {
+      allow read: if isActiveUser();
+      allow write: if isTeacherOrAbove();
+    }
+
+    match /testSubmissions/{submissionId} {
+      allow read: if isTeacherOrAbove() || (isActiveUser() && resource.data.studentUid == request.auth.uid);
+      allow create: if isActiveUser()
+        && userRole() == 'student'
+        && request.resource.data.studentUid == request.auth.uid;
+      allow update: if isTeacherOrAbove();
+      allow delete: if isAdmin();
+    }
+
+    // Activity & Audit Logs (Advanced Admin)
+    match /activityLogs/{logId} {
+      allow create: if isActiveUser();
+      allow read: if isAdmin();
+      allow update, delete: if isAdvancedAdmin();
+    }
+
+    // UPI Fee Payments (Active when enabled by Admin)
+    match /feePayments/{paymentId} {
+      allow create: if request.resource.data.status == 'Pending Verification'
+        && request.resource.data.utrNumber is string
+        && request.resource.data.payerName is string;
+      allow read, update: if isAdmin();
+      allow delete: if isAdvancedAdmin();
+    }
+  }
+}

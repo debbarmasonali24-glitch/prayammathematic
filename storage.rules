@@ -1,0 +1,72 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return firestore.get(/databases/(default)/documents/users/$(request.auth.uid));
+    }
+
+    function userRole() {
+      return isSignedIn() && userDoc().data.status == 'active'
+        ? userDoc().data.role
+        : 'guest';
+    }
+
+    function isTeacherOrAbove() {
+      return userRole() in ['teacher', 'admin', 'advanced_admin'];
+    }
+
+    function isAdmin() {
+      return userRole() in ['admin', 'advanced_admin'];
+    }
+
+    // Admission applicant photo upload (public create-only with strict size & image check)
+    match /admissions/photos/{fileName} {
+      allow read: if isTeacherOrAbove();
+      allow create: if request.resource != null
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow update, delete: if isAdmin();
+    }
+
+    // Study materials PDFs and worksheets
+    match /materials/{allPaths=**} {
+      allow read: if isSignedIn();
+      allow write: if isTeacherOrAbove()
+        && request.resource.size < 25 * 1024 * 1024;
+    }
+
+    // Public showcase assets managed by Admin/Teachers
+    match /courses/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin() && request.resource.size < 8 * 1024 * 1024;
+    }
+
+    match /achievers/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin() && request.resource.size < 8 * 1024 * 1024;
+    }
+
+    match /gallery/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin() && request.resource.size < 10 * 1024 * 1024;
+    }
+
+    match /branding/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin() && request.resource.size < 5 * 1024 * 1024;
+    }
+
+    match /profiles/{uid}/{allPaths=**} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn()
+        && (request.auth.uid == uid || isTeacherOrAbove())
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+  }
+}

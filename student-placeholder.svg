@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" role="img" aria-label="Student achiever placeholder">
+  <defs>
+    <linearGradient id="sbg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0a2142"/>
+      <stop offset="100%" stop-color="#173a66"/>
+    </linearGradient>
+  </defs>
+  <rect width="480" height="360" fill="url(#sbg)"/>
+  <circle cx="240" cy="128" r="52" fill="rgba(255,255,255,0.09)" stroke="#d6ad55" stroke-width="2"/>
+  <path d="M145 282 C145 215 190 190 240 190 C290 190 335 215 335 282" fill="rgba(255,255,255,0.09)" stroke="#d6ad55" stroke-width="2"/>
+  <text x="240" y="324" text-anchor="middle" fill="#f0d58e" font-family="Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1.5">VERIFIED STUDENT PHOTO PLACEHOLDER</text>
+</svg>
